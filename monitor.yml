@@ -1,0 +1,71 @@
+name: 📊 Sheet Monitor
+
+on:
+  schedule:
+    - cron: "0 8 * * *"   # каждый день в 08:00 UTC
+
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Команда агента"
+        required: true
+        default: "run"
+        type: choice
+        options:
+          - run       # scrape + compare
+          - scrape    # только собрать снапшот
+          - compare   # только сравнить
+          - report    # только сгенерировать отчёт
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Восстанавливаем SQLite базу из кэша предыдущего запуска
+      - name: Restore database
+        uses: actions/cache@v4
+        with:
+          path: data/snapshots.db
+          key: snapshots-db-${{ github.run_id }}
+          restore-keys: |
+            snapshots-db-
+
+      - name: Run agent
+        env:
+          OAUTH_TOKEN: ${{ secrets.OAUTH_TOKEN }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+        run: |
+          CMD="${{ github.event.inputs.command || 'run' }}"
+          python agent.py $CMD
+
+      # HTML-отчёт доступен в Actions → Artifacts
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-report-${{ github.run_number }}
+          path: data/report.html
+          retention-days: 30
+
+      - name: Save database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/snapshots.db
+          key: snapshots-db-${{ github.run_id }}

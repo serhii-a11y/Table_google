@@ -1,0 +1,32 @@
+# ============================================================
+# Web Monitoring Agent — конфигурация
+# ============================================================
+
+google_sheets:
+  title: "Мой мониторинг"
+
+  # ID таблицы — вставьте полную ссылку или только ID.
+  # В GitHub Actions переопределяется секретом SPREADSHEET_ID.
+  spreadsheet_id: ""
+
+  # Файл OAuth2 credentials (скачать из Google Cloud Console).
+  # Нужен только для первого входа (python setup_auth.py).
+  client_secret_file: "client_secret.json"
+
+  # Локальный кэш токена (создаётся автоматически).
+  token_cache: "data/token.json"
+
+  # Вкладки для мониторинга
+  sheets:
+    - name: "Sheet1"
+      # include_columns: ["ID", "Название", "Статус"]
+      # exclude_columns: ["Примечания"]
+
+    # - name: "Sheet2"
+
+scraping:
+  row_key_column: "ID"   # колонка с уникальным ключом строки
+
+comparison:
+  ignore_columns: []
+  numeric_threshold: 0.0
